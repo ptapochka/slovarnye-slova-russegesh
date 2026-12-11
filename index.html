@@ -216,6 +216,13 @@ button:hover:not(:disabled){transform:translateY(-1px)}
 .list .stressed-cap{color:var(--lav);font-weight:800; font-size: 1.1em;}
 .list .missing{color:var(--lav);font-weight:800}
 
+
+/* PRE-/PRI- trainer */
+.prepri-blank{display:inline-block;min-width:.62em;color:var(--blue);border-bottom:3px solid var(--blue);line-height:1.05;margin:0 .04em}
+#prepri-word{font-size:clamp(28px,4.5vw,43px);font-weight:750;line-height:1.5;max-width:900px;margin-bottom:12px}
+#prepri-word .prepri-blank{background:rgba(131,151,196,.13);border-radius:5px 5px 2px 2px}
+#prepri-options .option-btn{min-width:110px;font-size:26px;padding:14px 30px}
+
 @media(max-width:650px){
  header{flex-direction:column} .tg{align-self:flex-start}
  .stats{grid-template-columns:repeat(3,1fr)} .stat{padding:10px} .stat b{font-size:19px}
@@ -242,6 +249,7 @@ button:hover:not(:disabled){transform:translateY(-1px)}
   <button class="nav-tab active" data-tab="vocab">Словарные слова</button>
   <button class="nav-tab" data-tab="stress">Ударения</button>
   <button class="nav-tab" data-tab="adverbs">Наречия</button>
+  <button class="nav-tab" data-tab="prepri">ПРЕ- / ПРИ-</button>
 </div>
 
 <!-- ======================= VOCAB TAB ======================= -->
@@ -363,6 +371,45 @@ button:hover:not(:disabled){transform:translateY(-1px)}
   </div>
 </div>
 
+<!-- ======================= PRE-/PRI- TAB ======================= -->
+<div id="tab-prepri" class="tab-content">
+  <div class="stats">
+    <div class="stat"><b id="prepri-mastered">0</b><span>выучено</span></div>
+    <div class="stat"><b id="prepri-mistakes">0</b><span>с ошибками</span></div>
+    <div class="stat"><b id="prepri-total">0</b><span>карточек</span></div>
+  </div>
+  <div class="progress"><i id="prepri-bar"></i></div>
+  <div class="toolbar">
+    <div class="order">
+      <button id="prepri-randomBtn" class="active">🎲 Рандом</button>
+      <button id="prepri-alphaBtn">А → Я</button>
+    </div>
+    <button class="ghost" id="prepri-listBtn">📚 Весь список</button>
+    <button class="danger" id="prepri-mistakesBtn">↻ Ошибки</button>
+  </div>
+  <main class="card">
+    <div class="badge">Правописание приставок</div>
+    <div id="prepri-counter" style="font-size:13px;color:#aaa6b4;margin-top:-12px;margin-bottom:24px"></div>
+    <div id="prepri-word" class="task-word"></div>
+    <div id="prepri-context" class="context-hint"></div>
+    <div class="options" id="prepri-options">
+      <button class="option-btn" data-ans="и">И</button>
+      <button class="option-btn" data-ans="е">Е</button>
+    </div>
+    <div class="feedback" id="prepri-feedback"></div>
+    <div class="answer-reveal" id="prepri-reveal"></div>
+    <div class="actions">
+      <button class="ghost" id="prepri-showBtn">Не знаю ответ</button>
+      <button class="primary" id="prepri-nextBtn" style="display:none">Следующая →</button>
+    </div>
+    <div class="help">Выберите И или Е. Если ошибётесь, слово попадёт в повторение ошибок.</div>
+  </main>
+  <div class="footer">
+    <span>Прогресс сохраняется в браузере отдельно от остальных тренажёров.</span>
+    <button class="linkbtn" id="prepri-resetBtn">Сбросить прогресс</button>
+  </div>
+</div>
+
 </div> <!-- end app -->
 
 <!-- MODAL (Shared) -->
@@ -403,6 +450,7 @@ document.querySelectorAll('.nav-tab').forEach(tab => {
     if(target === 'vocab') vocabApp.render();
     if(target === 'stress') stressApp.render();
     if(target === 'adverbs') adverbsApp.render();
+    if(target === 'prepri') prepriApp.render();
   });
 });
 
@@ -413,6 +461,7 @@ document.getElementById('search').oninput = e => {
   if (activeApp === 'vocab') vocabApp.renderList(e.target.value);
   if (activeApp === 'stress') stressApp.renderList(e.target.value);
   if (activeApp === 'adverbs') adverbsApp.renderList(e.target.value);
+  if (activeApp === 'prepri') prepriApp.renderList(e.target.value);
 };
 
 // Global keydown
@@ -422,6 +471,7 @@ document.addEventListener('keydown', e => {
     if (activeApp === 'vocab') vocabApp.handleEnter(e);
     if (activeApp === 'stress') stressApp.handleEnter(e);
     if (activeApp === 'adverbs') adverbsApp.handleEnter(e);
+    if (activeApp === 'prepri') prepriApp.handleEnter(e);
   }
 });
 
@@ -1392,10 +1442,68 @@ const adverbsApp = {
   }
 };
 
+// ==========================================
+// PRE-/PRI- APP LOGIC
+// ==========================================
+const prepriData = [{"id":"prepri-001","prompt":"пр__терпеть (мужественно перенести испытания)","answer":"е","resolved":"прЕтерпеть"},{"id":"prepri-002","prompt":"пр__терпеться (привыкнуть, приноровиться)","answer":"и","resolved":"прИтерпеться"},{"id":"prepri-003","prompt":"пр__зирать (не уважать, осуждать)","answer":"е","resolved":"прЕзирать"},{"id":"prepri-004","prompt":"пр__зреть (дать приют)","answer":"и","resolved":"прИзреть"},{"id":"prepri-005","prompt":"пр__емник (продолжатель, наследник)","answer":"е","resolved":"прЕемник"},{"id":"prepri-006","prompt":"пр__ёмник (аппарат для приёма сигнала)","answer":"и","resolved":"прИёмник"},{"id":"prepri-007","prompt":"пр__ходящий (непостоянный, временный)","answer":"е","resolved":"прЕходящий"},{"id":"prepri-008","prompt":"пр__ходящий (тот, кто приходит)","answer":"и","resolved":"прИходящий"},{"id":"prepri-009","prompt":"пр__дать (выдать тайну, стать предателем)","answer":"е","resolved":"прЕдать"},{"id":"prepri-010","prompt":"пр__дать (добавить, дополнить)","answer":"и","resolved":"прИдать"},{"id":"prepri-011","prompt":"непр__ложный (неизменный, нерушимый)","answer":"е","resolved":"непрЕложный"},{"id":"prepri-012","prompt":"пр__ложение (дополнение, программа)","answer":"и","resolved":"прИложение"},{"id":"prepri-013","prompt":"пр__вратный (изменчивый, ложный, неправильный)","answer":"е","resolved":"прЕвратный"},{"id":"prepri-014","prompt":"пр__вратник (сторож у ворот)","answer":"и","resolved":"прИвратник"},{"id":"prepri-015","prompt":"непр__ступный (невиновный, не переступавший закон)","answer":"е","resolved":"непрЕступный"},{"id":"prepri-016","prompt":"непр__ступный (недосягаемый, недоступный)","answer":"и","resolved":"непрИступный"},{"id":"prepri-017","prompt":"пр__амбула (вводная часть документа или речи)","answer":"е","resolved":"прЕамбула"},{"id":"prepri-018","prompt":"пр__валировать","answer":"е","resolved":"прЕвалировать"},{"id":"prepri-019","prompt":"пр__вентивный (предупреждающий, принимаемый заранее)","answer":"е","resolved":"прЕвентивный"},{"id":"prepri-020","prompt":"пр__восходство","answer":"е","resolved":"прЕвосходство"},{"id":"prepri-021","prompt":"пр__вращение","answer":"е","resolved":"прЕвращение"},{"id":"prepri-022","prompt":"пр__грешения","answer":"е","resolved":"прЕгрешения"},{"id":"prepri-023","prompt":"пр__зент","answer":"е","resolved":"прЕзент"},{"id":"prepri-024","prompt":"пр__зидент","answer":"е","resolved":"прЕзидент"},{"id":"prepri-025","prompt":"пр__зидиум","answer":"е","resolved":"прЕзидиум"},{"id":"prepri-026","prompt":"пр__зумпция","answer":"е","resolved":"прЕзумпция"},{"id":"prepri-027","prompt":"пр__имущество","answer":"е","resolved":"прЕимущество"},{"id":"prepri-028","prompt":"пр__исподняя","answer":"е","resolved":"прЕисподняя"},{"id":"prepri-029","prompt":"пр__кословить","answer":"е","resolved":"прЕкословить"},{"id":"prepri-030","prompt":"пр__льстить","answer":"е","resolved":"прЕльстить"},{"id":"prepri-031","prompt":"пр__людия","answer":"е","resolved":"прЕлюдия"},{"id":"prepri-032","prompt":"пр__мьера","answer":"е","resolved":"прЕмьера"},{"id":"prepri-033","prompt":"пр__небрегать","answer":"е","resolved":"прЕнебрегать"},{"id":"prepri-034","prompt":"пр__одолеть","answer":"е","resolved":"прЕодолеть"},{"id":"prepri-035","prompt":"пр__парат","answer":"е","resolved":"прЕпарат"},{"id":"prepri-036","prompt":"пр__парировать","answer":"е","resolved":"прЕпарировать"},{"id":"prepri-037","prompt":"пр__подаватель","answer":"е","resolved":"прЕподаватель"},{"id":"prepri-038","prompt":"пр__поднести","answer":"е","resolved":"прЕподнести"},{"id":"prepri-039","prompt":"пр__подобный","answer":"е","resolved":"прЕподобный"},{"id":"prepri-040","prompt":"пр__поны (препятствия, помехи)","answer":"е","resolved":"прЕпоны"},{"id":"prepri-041","prompt":"пр__проводить","answer":"е","resolved":"прЕпроводить"},{"id":"prepri-042","prompt":"пр__пятствие","answer":"е","resolved":"прЕпятствие"},{"id":"prepri-043","prompt":"пр__рия","answer":"е","resolved":"прЕрия"},{"id":"prepri-044","prompt":"пр__рогатива","answer":"е","resolved":"прЕрогатива"},{"id":"prepri-045","prompt":"пр__следовать","answer":"е","resolved":"прЕследовать"},{"id":"prepri-046","prompt":"пр__словутый","answer":"е","resolved":"прЕсловутый"},{"id":"prepri-047","prompt":"пр__смыкаться","answer":"е","resolved":"прЕсмыкаться"},{"id":"prepri-048","prompt":"пр__стиж","answer":"е","resolved":"прЕстиж"},{"id":"prepri-049","prompt":"пр__стол","answer":"е","resolved":"прЕстол"},{"id":"prepri-050","prompt":"пр__тендент","answer":"е","resolved":"прЕтендент"},{"id":"prepri-051","prompt":"пр__тензия","answer":"е","resolved":"прЕтензия"},{"id":"prepri-052","prompt":"пр__феранс","answer":"е","resolved":"прЕферанс"},{"id":"prepri-053","prompt":"пр__цедент","answer":"е","resolved":"прЕцедент"},{"id":"prepri-054","prompt":"пр__бавка","answer":"и","resolved":"прИбавка"},{"id":"prepri-055","prompt":"пр__бор","answer":"и","resolved":"прИбор"},{"id":"prepri-056","prompt":"пр__ватный","answer":"и","resolved":"прИватный"},{"id":"prepri-057","prompt":"пр__вередливый","answer":"и","resolved":"прИвередливый"},{"id":"prepri-058","prompt":"пр__верженец","answer":"и","resolved":"прИверженец"},{"id":"prepri-059","prompt":"пр__вилегия","answer":"и","resolved":"прИвилегия"},{"id":"prepri-060","prompt":"пр__волье","answer":"и","resolved":"прИволье"},{"id":"prepri-061","prompt":"пр__годный","answer":"и","resolved":"прИгодный"},{"id":"prepri-062","prompt":"пр__гожий","answer":"и","resolved":"прИгожий"},{"id":"prepri-063","prompt":"пр__дирчивый","answer":"и","resolved":"прИдирчивый"},{"id":"prepri-064","prompt":"пр__есться","answer":"и","resolved":"прИесться"},{"id":"prepri-065","prompt":"пр__звание","answer":"и","resolved":"прИзвание"},{"id":"prepri-066","prompt":"пр__каз","answer":"и","resolved":"прИказ"},{"id":"prepri-067","prompt":"пр__ключение","answer":"и","resolved":"прИключение"},{"id":"prepri-068","prompt":"пр__корнуть","answer":"и","resolved":"прИкорнуть"},{"id":"prepri-069","prompt":"пр__лежный","answer":"и","resolved":"прИлежный"},{"id":"prepri-070","prompt":"пр__личия","answer":"и","resolved":"прИличия"},{"id":"prepri-071","prompt":"пр__мат","answer":"и","resolved":"прИмат"},{"id":"prepri-072","prompt":"пр__мер","answer":"и","resolved":"прИмер"},{"id":"prepri-073","prompt":"пр__мета","answer":"и","resolved":"прИмета"},{"id":"prepri-074","prompt":"пр__митив","answer":"и","resolved":"прИмитив"},{"id":"prepri-075","prompt":"пр__нцип","answer":"и","resolved":"прИнцип"},{"id":"prepri-076","prompt":"пр__оритет","answer":"и","resolved":"прИоритет"},{"id":"prepri-077","prompt":"пр__рода","answer":"и","resolved":"прИрода"},{"id":"prepri-078","prompt":"пр__скорбно","answer":"и","resolved":"прИскорбно"},{"id":"prepri-079","prompt":"пр__смиреть","answer":"и","resolved":"прИсмиреть"},{"id":"prepri-080","prompt":"пр__сниться","answer":"и","resolved":"прИсниться"},{"id":"prepri-081","prompt":"пр__способить","answer":"и","resolved":"прИспособить"},{"id":"prepri-082","prompt":"пр__стойно","answer":"и","resolved":"прИстойно"},{"id":"prepri-083","prompt":"пр__страстие","answer":"и","resolved":"прИстрастие"},{"id":"prepri-084","prompt":"пр__судить","answer":"и","resolved":"прИсудить"},{"id":"prepri-085","prompt":"пр__сутствие","answer":"и","resolved":"прИсутствие"},{"id":"prepri-086","prompt":"пр__сяга","answer":"и","resolved":"прИсяга"},{"id":"prepri-087","prompt":"пр__теснять","answer":"и","resolved":"прИтеснять"},{"id":"prepri-088","prompt":"пр__тязание","answer":"и","resolved":"прИтязание"},{"id":"prepri-089","prompt":"пр__цел","answer":"и","resolved":"прИцел"},{"id":"prepri-090","prompt":"пр__чёска","answer":"и","resolved":"прИчёска"},{"id":"prepri-091","prompt":"пр__чина","answer":"и","resolved":"прИчина"},{"id":"prepri-092","prompt":"пр__чиндалы","answer":"и","resolved":"прИчиндалы"},{"id":"prepri-093","prompt":"пр__чудливый","answer":"и","resolved":"прИчудливый"},{"id":"prepri-094","prompt":"пр__ятный","answer":"и","resolved":"прИятный"},{"id":"prepri-095","prompt":"пр__пираться","answer":"е","resolved":"прЕпираться"},{"id":"prepri-096","prompt":"пр__уральский","answer":"и","resolved":"прИуральский"},{"id":"prepri-097","prompt":"пр__есться","answer":"и","resolved":"прИесться"},{"id":"prepri-098","prompt":"пр__старелый","answer":"е","resolved":"прЕстарелый"},{"id":"prepri-099","prompt":"пр__взойти (самого себя)","answer":"е","resolved":"прЕвзойти"},{"id":"prepri-100","prompt":"пр__восходный","answer":"е","resolved":"прЕвосходный"},{"id":"prepri-101","prompt":"камень пр__ткновения","answer":"е","resolved":"камень преткновения"},{"id":"prepri-102","prompt":"пр__певая","answer":"и","resolved":"прИпевая"},{"id":"prepri-103","prompt":"пр__карманить","answer":"и","resolved":"прИкарманить"},{"id":"prepri-104","prompt":"правопр__емник","answer":"е","resolved":"правопрЕемник"},{"id":"prepri-105","prompt":"непр__менно","answer":"е","resolved":"непрЕменно"},{"id":"prepri-106","prompt":"пр__бить","answer":"и","resolved":"прИбить"},{"id":"prepri-107","prompt":"пр__вокзальный","answer":"и","resolved":"прИвокзальный"},{"id":"prepri-108","prompt":"пр__ступить","answer":"и","resolved":"прИступить"},{"id":"prepri-109","prompt":"пр__спешник","answer":"и","resolved":"прИспешник"},{"id":"prepri-110","prompt":"непр__ложная (истина)","answer":"е","resolved":"непрЕложная истина"},{"id":"prepri-111","prompt":"пр__умножить","answer":"и","resolved":"прИумножить"},{"id":"prepri-112","prompt":"семейное пр__дание","answer":"е","resolved":"семейное предание"},{"id":"prepri-113","prompt":"пр__смиреть","answer":"и","resolved":"прИсмиреть"},{"id":"prepri-114","prompt":"пр__стегнуться","answer":"и","resolved":"прИстегнуться"},{"id":"prepri-115","prompt":"пр__мыкать","answer":"и","resolved":"прИмыкать"},{"id":"prepri-116","prompt":"пр__страститься (к игре)","answer":"и","resolved":"прИстраститься к игре"},{"id":"prepri-117","prompt":"непр__менимый (совет)","answer":"и","resolved":"непрИменимый"},{"id":"prepri-118","prompt":"пр__держащая (власть)","answer":"е","resolved":"прЕдержащая власть"},{"id":"prepri-119","prompt":"радиопр__ёмник","answer":"и","resolved":"радиопрИёмник"},{"id":"prepri-120","prompt":"пр__успевающий","answer":"е","resolved":"прЕуспевающий"},{"id":"prepri-121","prompt":"пр__общиться","answer":"и","resolved":"прИобщиться"},{"id":"prepri-122","prompt":"пр__мадонна","answer":"и","resolved":"прИмадонна"},{"id":"prepri-123","prompt":"пр__увеличить","answer":"е","resolved":"прЕувеличить"},{"id":"prepri-124","prompt":"не пр__минул (заметить)","answer":"е","resolved":"не преминул заметить"},{"id":"prepri-125","prompt":"пр__ломить","answer":"е","resolved":"прЕломить"},{"id":"prepri-126","prompt":"пред__словие","answer":"и","resolved":"предИсловие"},{"id":"prepri-127","prompt":"пр__мыкать","answer":"и","resolved":"прИмыкать"},{"id":"prepri-128","prompt":"пр__губить","answer":"и","resolved":"прИгубить"},{"id":"prepri-129","prompt":"пр__лечь","answer":"и","resolved":"прИлечь"},{"id":"prepri-130","prompt":"пр__клеенный","answer":"и","resolved":"прИклеенный"},{"id":"prepri-131","prompt":"пр__беречь","answer":"и","resolved":"прИберечь"},{"id":"prepri-132","prompt":"пр__сечь","answer":"е","resolved":"прЕсечь"},{"id":"prepri-133","prompt":"непр__хотливый","answer":"и","resolved":"непрИхотливый"},{"id":"prepri-134","prompt":"беспр__дельный","answer":"е","resolved":"беспрЕдельный"},{"id":"prepri-135","prompt":"гостепр__имный","answer":"и","resolved":"гостепрИимный"},{"id":"prepri-136","prompt":"беспр__кословно","answer":"е","resolved":"беспрЕкословно"},{"id":"prepri-137","prompt":"беспр__станно","answer":"е","resolved":"беспрЕстанно"},{"id":"prepri-138","prompt":"беспр__страстный","answer":"и","resolved":"беспрИстрастный"},{"id":"prepri-139","prompt":"пр__морский","answer":"и","resolved":"прИморский"},{"id":"prepri-140","prompt":"пр__баутка","answer":"и","resolved":"прИбаутка"},{"id":"prepri-141","prompt":"пр__лив","answer":"и","resolved":"прИлив"},{"id":"prepri-142","prompt":"пр__нарядиться","answer":"и","resolved":"прИнарядиться"},{"id":"prepri-143","prompt":"негде голову пр__клонить","answer":"и","resolved":"негде голову приклонить"},{"id":"prepri-144","prompt":"пр__клонить (колени)","answer":"е","resolved":"преклонить колени"},{"id":"prepri-145","prompt":"пр__паять","answer":"и","resolved":"прИпаять"},{"id":"prepri-146","prompt":"пр__мятый","answer":"и","resolved":"прИмятый"},{"id":"prepri-147","prompt":"пр__низкий","answer":"е","resolved":"прЕнизкий"},{"id":"prepri-148","prompt":"пр__вращаться","answer":"е","resolved":"прЕвращаться"},{"id":"prepri-149","prompt":"пр__одеть","answer":"и","resolved":"прИодеть"},{"id":"prepri-150","prompt":"пр__налечь","answer":"и","resolved":"прИналечь"},{"id":"prepri-151","prompt":"пр__строгий","answer":"е","resolved":"прЕстрогий"},{"id":"prepri-152","prompt":"пр__жёсткий","answer":"е","resolved":"прЕжёсткий"},{"id":"prepri-153","prompt":"пр__скучный","answer":"е","resolved":"прЕскучный"},{"id":"prepri-154","prompt":"пр__ставать","answer":"и","resolved":"прИставать"},{"id":"prepri-155","prompt":"пр__менить","answer":"и","resolved":"прИменить"},{"id":"prepri-156","prompt":"пр__рождённый","answer":"и","resolved":"прИрожденный"},{"id":"prepri-157","prompt":"пр__свистывать","answer":"и","resolved":"прИсвистывать"},{"id":"prepri-158","prompt":"пр__школьный","answer":"и","resolved":"прИшкольный"},{"id":"prepri-159","prompt":"пр__сочинить","answer":"и","resolved":"прИсочинить"},{"id":"prepri-160","prompt":"пр__ютить","answer":"и","resolved":"прИютить"},{"id":"prepri-161","prompt":"пр__ходящая (няня)","answer":"и","resolved":"прИходящая няня"},{"id":"prepri-162","prompt":"непр__ходящее (значение)","answer":"е","resolved":"непрЕходящее значение"},{"id":"prepri-163","prompt":"пер__кати-поле","answer":"е","resolved":"перЕкати-поле"},{"id":"prepri-164","prompt":"пр__творить (в жизнь)","answer":"е","resolved":"прЕтворить в жизнь"},{"id":"prepri-165","prompt":"пр__кратил","answer":"е","resolved":"прЕкратил"},{"id":"prepri-166","prompt":"пр__уныл","answer":"и","resolved":"прИуныл"},{"id":"prepri-167","prompt":"пр__возмог","answer":"е","resolved":"прЕвозмог"}];
+
+const prepriApp = {
+  storage: 'alenchik_prepri_progress_v1',
+  cards: [], queue: [], pos: 0, checked: false, mistakeMode: false,
+  state: {mode:'random', mastered:new Set(), mistakes:{}},
+  init(){
+    this.cards = prepriData.map(x=>({...x}));
+    try{const saved=JSON.parse(localStorage.getItem(this.storage)||'{}');this.state.mode=saved.mode==='alpha'?'alpha':'random';this.state.mastered=new Set(saved.mastered||[]);this.state.mistakes=saved.mistakes||{};}catch(e){}
+    this.buildQueue(this.state.mode);
+    document.getElementById('prepri-randomBtn').onclick=()=>this.setMode('random');
+    document.getElementById('prepri-alphaBtn').onclick=()=>this.setMode('alpha');
+    document.getElementById('prepri-listBtn').onclick=()=>this.openList();
+    document.getElementById('prepri-mistakesBtn').onclick=()=>this.startMistakes();
+    document.getElementById('prepri-showBtn').onclick=()=>this.showAnswer();
+    document.getElementById('prepri-nextBtn').onclick=()=>this.next();
+    document.getElementById('prepri-resetBtn').onclick=()=>this.reset();
+    document.querySelectorAll('#prepri-options .option-btn').forEach(b=>b.onclick=()=>this.check(b.dataset.ans,b));
+    this.updateStats();
+  },
+  save(){localStorage.setItem(this.storage,JSON.stringify({mode:this.state.mode,mastered:[...this.state.mastered],mistakes:this.state.mistakes}));},
+  buildQueue(mode){this.queue=mode==='random'?shuffle(this.cards):[...this.cards].sort((a,b)=>a.prompt.localeCompare(b.prompt,'ru'));this.pos=0;this.mistakeMode=false;},
+  setMode(mode){this.state.mode=mode;this.buildQueue(mode);this.save();this.render();},
+  current(){return this.queue[this.pos]||this.cards[0];},
+  render(){
+    const c=this.current();if(!c)return;this.checked=false;
+    document.getElementById('prepri-counter').textContent=`Карточка ${this.pos+1} из ${this.queue.length}`;
+    const word=c.prompt.replace('__','<span class="prepri-blank">?</span>');
+    document.getElementById('prepri-word').innerHTML=escapeHtml(c.prompt).replace('__','<span class="prepri-blank">?</span>');
+    document.getElementById('prepri-context').textContent='';
+    document.getElementById('prepri-feedback').textContent='';document.getElementById('prepri-feedback').className='feedback';
+    document.getElementById('prepri-reveal').textContent='';
+    document.querySelectorAll('#prepri-options .option-btn').forEach(b=>{b.disabled=false;b.classList.remove('correct','wrong')});
+    document.getElementById('prepri-showBtn').style.display='inline-block';document.getElementById('prepri-nextBtn').style.display='none';
+    this.updateStats();
+  },
+  check(ans,btn){if(this.checked)return;const c=this.current();const ok=ans===c.answer;
+    document.querySelectorAll('#prepri-options .option-btn').forEach(b=>{b.disabled=true;if(b.dataset.ans===c.answer)b.classList.add('correct')});
+    const fb=document.getElementById('prepri-feedback');
+    if(ok){btn.classList.add('correct');this.state.mastered.add(c.id);delete this.state.mistakes[c.id];fb.textContent='✓ Правильно!';fb.className='feedback ok';}
+    else{btn.classList.add('wrong');this.state.mistakes[c.id]=(this.state.mistakes[c.id]||0)+1;this.state.mastered.delete(c.id);fb.textContent='Ошибка! Правильное написание:';fb.className='feedback bad';document.getElementById('prepri-reveal').textContent=c.prompt.replace('__',c.answer.toUpperCase());}
+    this.finish();
+  },
+  showAnswer(){if(this.checked)return;const c=this.current();document.querySelectorAll('#prepri-options .option-btn').forEach(b=>{b.disabled=true;if(b.dataset.ans===c.answer)b.classList.add('correct')});this.state.mistakes[c.id]=(this.state.mistakes[c.id]||0)+1;this.state.mastered.delete(c.id);document.getElementById('prepri-feedback').textContent='Правильное написание:';document.getElementById('prepri-feedback').className='feedback bad';document.getElementById('prepri-reveal').textContent=c.prompt.replace('__',c.answer.toUpperCase());this.finish();},
+  finish(){this.checked=true;document.getElementById('prepri-showBtn').style.display='none';document.getElementById('prepri-nextBtn').style.display='inline-block';this.save();this.updateStats();},
+  next(){if(!this.queue.length)return;this.pos=this.pos<this.queue.length-1?this.pos+1:0;this.render();},
+  startMistakes(){const bad=this.cards.filter(c=>(this.state.mistakes[c.id]||0)>0);if(!bad.length){alert('Ошибок пока нет — нечего повторять 🎉');return;}this.queue=this.state.mode==='random'?shuffle(bad):[...bad].sort((a,b)=>a.prompt.localeCompare(b.prompt,'ru'));this.pos=0;this.mistakeMode=true;this.render();},
+  openList(){document.getElementById('modal-title').textContent='ПРЕ- / ПРИ- ('+this.cards.length+' заданий)';document.getElementById('search').value='';this.renderList('');document.getElementById('overlay').classList.add('show');setTimeout(()=>document.getElementById('search').focus(),30);},
+  renderList(q){const query=q.trim().toLocaleLowerCase('ru');const arr=this.cards.filter(c=>c.prompt.toLocaleLowerCase('ru').includes(query)||c.resolved.toLocaleLowerCase('ru').includes(query));document.getElementById('modal-list').innerHTML=arr.map((c,i)=>{const done=this.state.mastered.has(c.id),bad=(this.state.mistakes[c.id]||0)>0;return `<button class="list-item" data-id="${c.id}"><span class="num">${i+1}</span><span class="w">${escapeHtml(c.prompt.replace('__','□'))}</span><span class="mark" style="color:${done?'var(--green)':bad?'var(--red)':'#aaa'}">${done?'✓ выучено':bad?'ошибки':''}</span></button>`;}).join('')||'<div style="padding:25px;text-align:center;color:#999">Ничего не найдено</div>';document.querySelectorAll('#modal-list .list-item').forEach(b=>b.onclick=()=>{const id=b.dataset.id;this.buildQueue(this.state.mode);this.pos=this.queue.findIndex(c=>c.id===id);if(this.pos<0)this.pos=0;this.render();document.getElementById('overlay').classList.remove('show');});},
+  updateStats(){document.getElementById('prepri-total').textContent=this.cards.length;document.getElementById('prepri-mastered').textContent=this.state.mastered.size;document.getElementById('prepri-mistakes').textContent=Object.values(this.state.mistakes).filter(v=>v>0).length;document.getElementById('prepri-bar').style.width=Math.min(100,this.state.mastered.size/this.cards.length*100)+'%';document.getElementById('prepri-alphaBtn').classList.toggle('active',this.state.mode==='alpha'&&!this.mistakeMode);document.getElementById('prepri-randomBtn').classList.toggle('active',this.state.mode==='random'&&!this.mistakeMode);},
+  reset(){if(!confirm('Сбросить прогресс только в тренажёре ПРЕ- / ПРИ-?'))return;this.state.mastered.clear();this.state.mistakes={};this.save();this.buildQueue(this.state.mode);this.render();},
+  handleEnter(e){if(this.checked){e.preventDefault();this.next();}}
+};
+
 // Initialize all apps
 vocabApp.init();
 stressApp.init();
 adverbsApp.init();
+prepriApp.init();
 
 // Set initial active app
 vocabApp.render();
