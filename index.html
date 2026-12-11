@@ -219,6 +219,7 @@ button:hover:not(:disabled){transform:translateY(-1px)}
 
 /* PRE-/PRI- trainer */
 .prepri-blank{display:inline-block;min-width:.62em;color:var(--blue);border-bottom:3px solid var(--blue);line-height:1.05;margin:0 .04em}
+.prepri-blank.prepri-filled{color:var(--green);border-bottom-color:var(--green);background:rgba(92,143,120,.12);}
 #prepri-word{font-size:clamp(28px,4.5vw,43px);font-weight:750;line-height:1.5;max-width:900px;margin-bottom:12px}
 #prepri-word .prepri-blank{background:rgba(131,151,196,.13);border-radius:5px 5px 2px 2px}
 #prepri-options .option-btn{min-width:110px;font-size:26px;padding:14px 30px}
@@ -1484,7 +1485,7 @@ const prepriApp = {
   check(ans,btn){if(this.checked)return;const c=this.current();const ok=ans===c.answer;
     document.querySelectorAll('#prepri-options .option-btn').forEach(b=>{b.disabled=true;if(b.dataset.ans===c.answer)b.classList.add('correct')});
     const fb=document.getElementById('prepri-feedback');
-    if(ok){btn.classList.add('correct');this.state.mastered.add(c.id);delete this.state.mistakes[c.id];fb.textContent='✓ Правильно!';fb.className='feedback ok';}
+    if(ok){btn.classList.add('correct');this.state.mastered.add(c.id);delete this.state.mistakes[c.id];fb.textContent='✓ Правильно!';fb.className='feedback ok';document.getElementById('prepri-word').innerHTML=escapeHtml(c.prompt).replace('__',`<span class="prepri-blank prepri-filled">${c.answer.toUpperCase()}</span>`);}
     else{btn.classList.add('wrong');this.state.mistakes[c.id]=(this.state.mistakes[c.id]||0)+1;this.state.mastered.delete(c.id);fb.textContent='Ошибка! Правильное написание:';fb.className='feedback bad';document.getElementById('prepri-reveal').textContent=c.prompt.replace('__',c.answer.toUpperCase());}
     this.finish();
   },
